@@ -1,0 +1,507 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="PrintCostCalculator.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="using:PrintCostCalculator.Converters">
+
+    <Page.Resources>
+        <converters:BoolToBrushConverter x:Key="BoolToBrushConverter" />
+        <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+
+        <Style x:Key="MaterialButtonStyle" TargetType="Button">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+
+        <Style x:Key="IconButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="20" />
+        </Style>
+
+        <Style x:Key="TextButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+
+        <Style x:Key="InstallButtonStyle" TargetType="Button" BasedOn="{StaticResource TextButtonStyle}">
+            <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <Style x:Key="PinkPrimaryButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#FFFF8FB1" />
+            <Setter Property="Foreground" Value="#FF1A1A1A" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="MinWidth" Value="150" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+
+        <DataTemplate x:Key="MaterialTemplate">
+            <Grid>
+                <Grid ColumnSpacing="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button
+                        Grid.Column="0"
+                        Style="{StaticResource MaterialButtonStyle}"
+                        Background="{Binding IsSelected, Converter={StaticResource BoolToBrushConverter}}"
+                        BorderBrush="{Binding IsDropTarget, Converter={StaticResource BoolToBrushConverter}, ConverterParameter=Border}"
+                        AutomationProperties.Name="{Binding Name}"
+                        AllowDrop="True"
+                        Loaded="MaterialButton_Loaded"
+                        DragStarting="MaterialButton_DragStarting"
+                        DragOver="MaterialButton_DragOver"
+                        Drop="MaterialButton_Drop"
+                        Click="MaterialButton_Click">
+                        <StackPanel Spacing="2">
+                            <TextBlock
+                                Text="{Binding PriceFormatted}"
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock
+                                Text="{Binding Name}"
+                                FontSize="15"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button
+                        Grid.Column="1"
+                        Style="{StaticResource IconButtonStyle}"
+                        Click="EditPrice_Click"
+                        AutomationProperties.AutomationId="EditPriceButton"
+                        AutomationProperties.Name="Изменить цену"
+                        ToolTipService.ToolTip="Изменить название, цену или удалить">
+                        <FontIcon
+                            Glyph="&#xE70D;"
+                            FontSize="14"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </Button>
+                </Grid>
+
+                <Border
+                    AutomationProperties.AutomationId="DropAboveIndicator"
+                    Height="3"
+                    VerticalAlignment="Top"
+                    Margin="8,-2,8,0"
+                    CornerRadius="2"
+                    IsHitTestVisible="False"
+                    Background="{ThemeResource AccentFillColorDefaultBrush}"
+                    Visibility="{Binding ShowDropAbove, Converter={StaticResource BoolToVisibilityConverter}}" />
+
+                <Border
+                    AutomationProperties.AutomationId="DropBelowIndicator"
+                    Height="3"
+                    VerticalAlignment="Bottom"
+                    Margin="8,0,8,-2"
+                    CornerRadius="2"
+                    IsHitTestVisible="False"
+                    Background="{ThemeResource AccentFillColorDefaultBrush}"
+                    Visibility="{Binding ShowDropBelow, Converter={StaticResource BoolToVisibilityConverter}}" />
+            </Grid>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Левая панель: список пластиков -->
+        <Grid
+            Grid.Column="0"
+            Padding="20,24,16,20"
+            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+            BorderThickness="0,0,1,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,16">
+                <Grid>
+                    <TextBlock
+                        Text="Филаменты"
+                        FontSize="20"
+                        FontWeight="SemiBold"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center" />
+                    <Button
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource IconButtonStyle}"
+                        Click="AddMaterial_Click"
+                        AutomationProperties.AutomationId="AddMaterialButton"
+                        ToolTipService.ToolTip="Добавить филамент">
+                        <FontIcon
+                            Glyph="&#xE710;"
+                            FontSize="14"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </Button>
+                </Grid>
+                <TextBlock
+                    Text="Выберите материал. Карандаш справа — изменить название, цену или удалить."
+                    FontSize="12"
+                    TextWrapping="Wrap"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <Grid>
+                    <ListView
+                        x:Name="MaterialsList"
+                        ItemTemplate="{StaticResource MaterialTemplate}"
+                        SelectionMode="None"
+                        AllowDrop="True"
+                        HorizontalContentAlignment="Stretch"
+                        Padding="0" />
+                    <TextBlock
+                        x:Name="EmptyMaterialsText"
+                        Text="Список пуст. Нажмите «+», чтобы добавить филамент."
+                        FontSize="13"
+                        TextWrapping="Wrap"
+                        Visibility="Collapsed"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Grid>
+            </ScrollViewer>
+
+            <Border
+                Grid.Row="2"
+                Margin="0,12,0,0"
+                Padding="12"
+                CornerRadius="10"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock
+                            Text="Filcost"
+                            FontSize="14"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                        <TextBlock
+                            x:Name="AppVersionText"
+                            Text="Версия Beta"
+                            FontSize="11"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock
+                            x:Name="UpdateStatusText"
+                            Text=""
+                            FontSize="11"
+                            TextWrapping="Wrap"
+                            Visibility="Collapsed"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <Button
+                            x:Name="InstallUpdateButton"
+                            Content="Готово к установке"
+                            Style="{StaticResource InstallButtonStyle}"
+                            Click="InstallUpdate_Click"
+                            Visibility="Collapsed"
+                            AutomationProperties.AutomationId="InstallUpdateButton" />
+                    </StackPanel>
+                    <Button
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource IconButtonStyle}"
+                        Click="CheckUpdates_Click"
+                        AutomationProperties.AutomationId="CheckUpdatesButton"
+                        ToolTipService.ToolTip="Проверить обновления">
+                        <FontIcon
+                            Glyph="&#xE72C;"
+                            FontSize="14"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </Button>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Правая панель: расчёт -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel
+                MaxWidth="760"
+                HorizontalAlignment="Left"
+                Margin="32,28,32,32"
+                Spacing="16">
+
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Расчёт стоимости печати" FontSize="26" FontWeight="SemiBold" />
+                    <TextBlock
+                        Text="Сначала масса × число копий, затем наценка и непредвиденные расходы."
+                        FontSize="13"
+                        TextWrapping="Wrap"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Исходные данные" FontSize="15" FontWeight="SemiBold" />
+
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <NumberBox
+                                x:Name="MassInput"
+                                Grid.Column="0"
+                                Header="Масса одной детали, г"
+                                Value="100"
+                                Minimum="0"
+                                Maximum="1000000"
+                                SmallChange="1"
+                                LargeChange="10"
+                                SpinButtonPlacementMode="Hidden"
+                                ValueChanged="Input_ValueChanged" />
+
+                            <NumberBox
+                                x:Name="CopiesInput"
+                                Grid.Column="1"
+                                Header="Число копий"
+                                Value="1"
+                                Minimum="1"
+                                Maximum="10000"
+                                SmallChange="1"
+                                LargeChange="10"
+                                SpinButtonPlacementMode="Hidden"
+                                ValueChanged="Input_ValueChanged" />
+                        </Grid>
+
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBox
+                                x:Name="SelectedMaterialText"
+                                Grid.Column="0"
+                                Header="Материал"
+                                Text="PLA"
+                                IsReadOnly="True" />
+
+                            <TextBox
+                                x:Name="SelectedPriceText"
+                                Grid.Column="1"
+                                Header="Цена материала, ₽/кг"
+                                IsReadOnly="True" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <Grid>
+                            <TextBlock
+                                Text="Дополнительные расходы"
+                                FontSize="15"
+                                FontWeight="SemiBold"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center" />
+                            <Button
+                                Grid.Column="0"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource IconButtonStyle}"
+                                Click="OpenSettings_Click"
+                                AutomationProperties.AutomationId="SettingsButton"
+                                AutomationProperties.Name="Настроить параметры"
+                                ToolTipService.ToolTip="Настроить параметры">
+                                <FontIcon
+                                    Glyph="&#xE713;"
+                                    FontSize="14"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </Button>
+                        </Grid>
+
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <NumberBox
+                                x:Name="MarkupInput"
+                                Grid.Column="0"
+                                AutomationProperties.AutomationId="MarkupInput"
+                                Header="Наценка, %"
+                                Value="20"
+                                Minimum="0"
+                                Maximum="1000"
+                                SmallChange="1"
+                                LargeChange="5"
+                                SpinButtonPlacementMode="Hidden"
+                                ValueChanged="Input_ValueChanged" />
+
+                            <NumberBox
+                                x:Name="UnexpectedInput"
+                                Grid.Column="1"
+                                AutomationProperties.AutomationId="UnexpectedInput"
+                                Header="Непредвиденные расходы, %"
+                                Value="5"
+                                Minimum="0"
+                                Maximum="1000"
+                                SmallChange="1"
+                                LargeChange="5"
+                                SpinButtonPlacementMode="Hidden"
+                                ValueChanged="Input_ValueChanged" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border
+                    Style="{StaticResource CardStyle}"
+                    BorderBrush="{ThemeResource AccentFillColorDefaultBrush}">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="Итого к оплате" FontSize="15" FontWeight="SemiBold" />
+                        <TextBlock
+                            x:Name="TotalText"
+                            Text="0,00 ₽"
+                            FontSize="36"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+
+                        <StackPanel Spacing="8">
+                            <Grid>
+                                <TextBlock Text="Материал (масса × цена × число копий)" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="MaterialCostText" HorizontalAlignment="Right" />
+                            </Grid>
+                            <Grid>
+                                <TextBlock x:Name="MarkupLabelText" Text="Наценка (20%)" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="MarkupAmountText" HorizontalAlignment="Right" />
+                            </Grid>
+                            <Grid>
+                                <TextBlock x:Name="UnexpectedLabelText" Text="Непредвиденные (5%)" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="UnexpectedAmountText" HorizontalAlignment="Right" />
+                            </Grid>
+                        </StackPanel>
+
+                        <Button
+                            Content="Сбросить значения"
+                            HorizontalAlignment="Left"
+                            Click="Reset_Click" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <ContentDialog
+            x:Name="EditMaterialDialog"
+            AutomationProperties.AutomationId="EditMaterialDialog"
+            Title="Филамент"
+            PrimaryButtonText="Сохранить"
+            CloseButtonText="Отмена"
+            DefaultButton="Primary"
+            PrimaryButtonStyle="{StaticResource PinkPrimaryButtonStyle}"
+            PrimaryButtonClick="EditMaterialDialog_PrimaryButtonClick">
+            <StackPanel Spacing="10">
+                <TextBlock
+                    x:Name="EditMaterialDialogSubtitle"
+                    Text="Название и цена за 1 кг"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBox
+                    x:Name="EditMaterialNameBox"
+                    AutomationProperties.AutomationId="EditMaterialNameBox"
+                    Header="Название" />
+                <NumberBox
+                    x:Name="EditMaterialPriceBox"
+                    AutomationProperties.AutomationId="EditMaterialPriceBox"
+                    Header="Цена, ₽/кг"
+                    Value="1000"
+                    Minimum="0"
+                    Maximum="1000000"
+                    SmallChange="10"
+                    LargeChange="100"
+                    SpinButtonPlacementMode="Hidden" />
+                <TextBlock
+                    x:Name="EditMaterialErrorText"
+                    Text=""
+                    Visibility="Collapsed"
+                    FontSize="12"
+                    Foreground="#FFFF6B6B" />
+                <Button
+                    x:Name="EditMaterialDeleteButton"
+                    AutomationProperties.AutomationId="EditMaterialDeleteButton"
+                    Content="Удалить филамент"
+                    HorizontalAlignment="Stretch"
+                    Foreground="#FFFF6B6B"
+                    BorderBrush="#FFFF6B6B"
+                    Click="DeleteMaterial_Click" />
+            </StackPanel>
+        </ContentDialog>
+
+        <ContentDialog
+            x:Name="SettingsDialog"
+            AutomationProperties.AutomationId="SettingsDialog"
+            Title="Настройки расходов"
+            PrimaryButtonText="Сохранить"
+            CloseButtonText="Отмена"
+            DefaultButton="Primary"
+            PrimaryButtonStyle="{StaticResource PinkPrimaryButtonStyle}"
+            PrimaryButtonClick="SettingsDialog_PrimaryButtonClick">
+            <StackPanel Spacing="10">
+                <TextBlock
+                    Text="Наценка и непредвиденные расходы"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <NumberBox
+                    x:Name="SettingsMarkupNumberBox"
+                    AutomationProperties.AutomationId="SettingsMarkup"
+                    Header="Наценка, %"
+                    Minimum="0"
+                    Maximum="1000"
+                    SmallChange="1"
+                    LargeChange="5"
+                    SpinButtonPlacementMode="Hidden" />
+                <NumberBox
+                    x:Name="SettingsUnexpectedNumberBox"
+                    AutomationProperties.AutomationId="SettingsUnexpected"
+                    Header="Непредвиденные расходы, %"
+                    Minimum="0"
+                    Maximum="1000"
+                    SmallChange="1"
+                    LargeChange="5"
+                    SpinButtonPlacementMode="Hidden" />
+                <Button
+                    Content="Вернуть стандартный список филаментов"
+                    Style="{StaticResource TextButtonStyle}"
+                    Click="RestoreDefaults_Click"
+                    AutomationProperties.AutomationId="RestoreDefaultsButton" />
+            </StackPanel>
+        </ContentDialog>
+    </Grid>
+</Page>

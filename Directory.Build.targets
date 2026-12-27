@@ -1,0 +1,10 @@
+<Project>
+  <!-- В окружении нет MSIX-MSBuild-задач Visual Studio, поэтому исключаем шаг MRT-упаковки
+       только для основного WinUI-проекта. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'PrintCostCalculator' And '$(EnableMsixTooling)' != 'true'">
+    <PrepareForRunDependsOn>CopyFilesToOutputDirectory;_GetSdkToolPaths</PrepareForRunDependsOn>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'PrintCostCalculator' And '$(EnableMsixTooling)' == 'true'">
+    <PrepareForRunDependsOn>CopyFilesToOutputDirectory</PrepareForRunDependsOn>
+  </PropertyGroup>
+</Project>
