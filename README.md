@@ -28,6 +28,17 @@
 3. Карандаш у карточки — изменить название, цену или удалить; `+` — добавить свой филамент.
 4. Шестерёнка у «Дополнительные расходы» — настроить проценты.
 
+## Сборка из исходников
+
+```powershell
+dotnet build PrintCostCalculator.csproj -c Release
+```
+
+Версия приложения задаётся свойством `AppVersion` (по умолчанию `Beta`):
+```powershell
+dotnet build PrintCostCalculator.csproj -c Release -p:AppVersion=1.0.0
+```
+
 ## Примечание
 
 > [!WARNING] 
