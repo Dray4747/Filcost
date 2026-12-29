@@ -313,7 +313,7 @@ public sealed partial class MainPage : Page
                  string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)))
             error = "Филамент с таким названием уже есть.";
         else if (double.IsNaN(price) || double.IsInfinity(price) || price < 0)
-            error = "Укажите корректную цену, ₽/кг.";
+            error = "Укажите корректную цену в ₽/кг.";
 
         if (error is not null)
         {
@@ -348,13 +348,16 @@ public sealed partial class MainPage : Page
     }
 
     private string? _downloadedUpdatePath;
+    private string? _downloadedTag;
     private string? _availableTag;
+    private string? _availableDownloadUrl;
 
     private void ShowAppVersion()
     {
         AppVersionText.Text = $"Версия {AppVersion}";
         AppVersionText.Visibility = Visibility.Visible;
         UpdateStatusText.Visibility = Visibility.Collapsed;
+        DownloadUpdateButton.Visibility = Visibility.Collapsed;
         InstallUpdateButton.Visibility = Visibility.Collapsed;
     }
 
@@ -366,9 +369,11 @@ public sealed partial class MainPage : Page
             return;
         }
 
+        DownloadUpdateButton.Visibility = Visibility.Collapsed;
         InstallUpdateButton.Visibility = Visibility.Collapsed;
         _downloadedUpdatePath = null;
         _availableTag = null;
+        _availableDownloadUrl = null;
 
         try
         {
@@ -423,23 +428,30 @@ public sealed partial class MainPage : Page
 
             if (downloadUrl is null)
             {
-                ShowUpdateStatus($"Доступна новая версия {tag}, но нет exe-файла");
+                ShowUpdateStatus($"Доступна новая версия {tag}, но в релизе нет exe-файла");
                 return;
             }
 
             ShowUpdateStatus($"Доступна новая версия {tag}");
-            ShowUpdateStatus($"Скачивание {tag}");
+
+            // Файл назван по версии: один и тот же релиз не скачивается повторно,
+            // в том числе после перезапуска приложения.
             var newExe = System.IO.Path.Combine(
                 System.IO.Path.GetTempPath(),
-                $"Filcost_update_{Guid.NewGuid():N}.exe");
-            var bytes = await client.GetByteArrayAsync(downloadUrl);
-            await System.IO.File.WriteAllBytesAsync(newExe, bytes);
+                $"Filcost_update_{tag}.exe");
 
-            _downloadedUpdatePath = newExe;
+            if (System.IO.File.Exists(newExe))
+            {
+                _downloadedUpdatePath = newExe;
+                _downloadedTag = tag;
+                _availableTag = tag;
+                ShowReadyToInstall(tag);
+                return;
+            }
+
+            _availableDownloadUrl = downloadUrl;
             _availableTag = tag;
-            UpdateStatusText.Visibility = Visibility.Collapsed;
-            InstallUpdateButton.Content = $"Готово к установке {tag}";
-            InstallUpdateButton.Visibility = Visibility.Visible;
+            DownloadUpdateButton.Visibility = Visibility.Visible;
         }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
@@ -448,6 +460,46 @@ public sealed partial class MainPage : Page
         catch
         {
             ShowUpdateStatus("Не удалось связаться с GitHub");
+        }
+    }
+
+    private async void DownloadUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_availableDownloadUrl is null || _availableTag is null)
+            return;
+
+        var tag = _availableTag;
+        var newExe = System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(),
+            $"Filcost_update_{tag}.exe");
+
+        DownloadUpdateButton.Visibility = Visibility.Collapsed;
+        ShowUpdateStatus($"Скачивание версии {tag}...");
+
+        try
+        {
+            using var client = new HttpClient();
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Filcost-Updater/1.0");
+            var bytes = await client.GetByteArrayAsync(_availableDownloadUrl);
+            await System.IO.File.WriteAllBytesAsync(newExe, bytes);
+
+            foreach (var old in System.IO.Directory.EnumerateFiles(
+                System.IO.Path.GetTempPath(), "Filcost_update_*.exe"))
+            {
+                if (!string.Equals(old, newExe, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { System.IO.File.Delete(old); } catch { }
+                }
+            }
+
+            _downloadedUpdatePath = newExe;
+            _downloadedTag = tag;
+            ShowReadyToInstall(tag);
+        }
+        catch
+        {
+            ShowUpdateStatus("Не удалось скачать обновление");
+            DownloadUpdateButton.Visibility = Visibility.Visible;
         }
     }
 
@@ -535,9 +587,19 @@ Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction Silent
         return null;
     }
 
+    private void ShowReadyToInstall(string tag)
+    {
+        AppVersionText.Visibility = Visibility.Collapsed;
+        UpdateStatusText.Visibility = Visibility.Collapsed;
+        DownloadUpdateButton.Visibility = Visibility.Collapsed;
+        InstallUpdateButton.Content = $"Готово к установке {tag}";
+        InstallUpdateButton.Visibility = Visibility.Visible;
+    }
+
     private void ShowUpdateStatus(string text)
     {
         AppVersionText.Visibility = Visibility.Collapsed;
+        DownloadUpdateButton.Visibility = Visibility.Collapsed;
         InstallUpdateButton.Visibility = Visibility.Collapsed;
         UpdateStatusText.Text = text;
         UpdateStatusText.Visibility = Visibility.Visible;
@@ -671,7 +733,7 @@ Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction Silent
             MaterialCostText.Text = FormatMoney(0m);
             MarkupLabelText.Text = $"Наценка ({ToDecimal(MarkupInput.Value).ToString("N0", Ru)}%)";
             MarkupAmountText.Text = "+" + FormatMoney(0m);
-            UnexpectedLabelText.Text = $"Непредвиденные ({ToDecimal(UnexpectedInput.Value).ToString("N0", Ru)}%)";
+            UnexpectedLabelText.Text = $"Непредвиденные расходы ({ToDecimal(UnexpectedInput.Value).ToString("N0", Ru)}%)";
             UnexpectedAmountText.Text = "+" + FormatMoney(0m);
             TotalText.Text = FormatMoney(0m);
             return;
@@ -690,7 +752,7 @@ Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction Silent
         MaterialCostText.Text = FormatMoney(materialCost);
         MarkupLabelText.Text = $"Наценка ({markupPercent.ToString("N0", Ru)}%)";
         MarkupAmountText.Text = $"+{FormatMoney(markupAmount)}";
-        UnexpectedLabelText.Text = $"Непредвиденные ({unexpectedPercent.ToString("N0", Ru)}%)";
+        UnexpectedLabelText.Text = $"Непредвиденные расходы ({unexpectedPercent.ToString("N0", Ru)}%)";
         UnexpectedAmountText.Text = $"+{FormatMoney(unexpectedAmount)}";
         TotalText.Text = FormatMoney(total);
     }

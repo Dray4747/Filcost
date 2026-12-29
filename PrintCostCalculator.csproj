@@ -7,8 +7,8 @@
     <WindowsSdkPackageVersion>10.0.26100.56</WindowsSdkPackageVersion>
     <RootNamespace>PrintCostCalculator</RootNamespace>
     <AssemblyName>Filcost</AssemblyName>
-    <Version>1.0.0</Version>
-    <AppVersion Condition="'$(AppVersion)' == ''">Beta</AppVersion>
+    <Version>1.0.1</Version>
+    <AppVersion Condition="'$(AppVersion)' == ''">1.0.1</AppVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>AppIcon.ico</ApplicationIcon>
     <ManifestIncludeXamlAsPage>true</ManifestIncludeXamlAsPage>
@@ -40,18 +40,15 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.6.250205002" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.22621.756" />
     <Manifest Include="$(ApplicationManifest)" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Content Include="resources.pri" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="AppIcon.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Remove="PortableLauncher/**" />
-    <None Remove="PortableLauncher/**" />
-    <Content Remove="PortableLauncher/**" />
-    <EmbeddedResource Remove="PortableLauncher/**" />
+    <Compile Remove="PortableLauncher/**;source code/**" />
+    <None Remove="PortableLauncher/**;source code/**" />
+    <Content Remove="PortableLauncher/**;source code/**" />
+    <EmbeddedResource Remove="PortableLauncher/**;source code/**" />
     <None Remove="publish_single/**;portable_publish/**" />
     <Content Remove="publish_single/**;portable_publish/**" />
   </ItemGroup>

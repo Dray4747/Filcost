@@ -130,16 +130,16 @@
         </DataTemplate>
     </Page.Resources>
 
-    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    <Grid x:Name="RootLayout" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="300" />
+            <ColumnDefinition x:Name="LeftColumn" Width="300" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- Левая панель: список пластиков -->
         <Grid
             Grid.Column="0"
-            Padding="20,24,16,20"
+            Padding="24,28,20,28"
             BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
             BorderThickness="0,0,1,0">
             <Grid.RowDefinitions>
@@ -170,13 +170,13 @@
                     </Button>
                 </Grid>
                 <TextBlock
-                    Text="Выберите материал. Карандаш справа — изменить название, цену или удалить."
+                    Text="Выберите филамент. Карандаш справа — изменить название, цену или удалить."
                     FontSize="12"
                     TextWrapping="Wrap"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>
 
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Visible">
                 <Grid>
                     <ListView
                         x:Name="MaterialsList"
@@ -227,6 +227,13 @@
                             Visibility="Collapsed"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <Button
+                            x:Name="DownloadUpdateButton"
+                            Content="Скачать"
+                            Style="{StaticResource InstallButtonStyle}"
+                            Click="DownloadUpdate_Click"
+                            Visibility="Collapsed"
+                            AutomationProperties.AutomationId="DownloadUpdateButton" />
+                        <Button
                             x:Name="InstallUpdateButton"
                             Content="Готово к установке"
                             Style="{StaticResource InstallButtonStyle}"
@@ -251,11 +258,16 @@
         </Grid>
 
         <!-- Правая панель: расчёт -->
-        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer
+            x:Name="RightScroll"
+            Grid.Column="1"
+            HorizontalContentAlignment="Stretch"
+            HorizontalScrollMode="Disabled"
+            VerticalScrollBarVisibility="Visible">
             <StackPanel
-                MaxWidth="760"
+                x:Name="RightContent"
                 HorizontalAlignment="Left"
-                Margin="32,28,32,32"
+                Margin="36,32,36,48"
                 Spacing="16">
 
                 <StackPanel Spacing="4">
@@ -271,14 +283,19 @@
                     <StackPanel Spacing="12">
                         <TextBlock Text="Исходные данные" FontSize="15" FontWeight="SemiBold" />
 
-                        <Grid ColumnSpacing="12">
+                        <Grid x:Name="DataGridTop" ColumnSpacing="12" RowSpacing="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
 
                             <NumberBox
                                 x:Name="MassInput"
+                                Grid.Row="0"
                                 Grid.Column="0"
                                 Header="Масса одной детали, г"
                                 Value="100"
@@ -291,6 +308,7 @@
 
                             <NumberBox
                                 x:Name="CopiesInput"
+                                Grid.Row="0"
                                 Grid.Column="1"
                                 Header="Число копий"
                                 Value="1"
@@ -302,14 +320,19 @@
                                 ValueChanged="Input_ValueChanged" />
                         </Grid>
 
-                        <Grid ColumnSpacing="12">
+                        <Grid x:Name="DataGridBottom" ColumnSpacing="12" RowSpacing="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
 
                             <TextBox
                                 x:Name="SelectedMaterialText"
+                                Grid.Row="0"
                                 Grid.Column="0"
                                 Header="Материал"
                                 Text="PLA"
@@ -317,6 +340,7 @@
 
                             <TextBox
                                 x:Name="SelectedPriceText"
+                                Grid.Row="0"
                                 Grid.Column="1"
                                 Header="Цена материала, ₽/кг"
                                 IsReadOnly="True" />
@@ -349,14 +373,19 @@
                             </Button>
                         </Grid>
 
-                        <Grid ColumnSpacing="12">
+                        <Grid x:Name="ExpenseGrid" ColumnSpacing="12" RowSpacing="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
 
                             <NumberBox
                                 x:Name="MarkupInput"
+                                Grid.Row="0"
                                 Grid.Column="0"
                                 AutomationProperties.AutomationId="MarkupInput"
                                 Header="Наценка, %"
@@ -370,6 +399,7 @@
 
                             <NumberBox
                                 x:Name="UnexpectedInput"
+                                Grid.Row="0"
                                 Grid.Column="1"
                                 AutomationProperties.AutomationId="UnexpectedInput"
                                 Header="Непредвиденные расходы, %"
@@ -406,7 +436,7 @@
                                 <TextBlock x:Name="MarkupAmountText" HorizontalAlignment="Right" />
                             </Grid>
                             <Grid>
-                                <TextBlock x:Name="UnexpectedLabelText" Text="Непредвиденные (5%)" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="UnexpectedLabelText" Text="Непредвиденные расходы (5%)" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <TextBlock x:Name="UnexpectedAmountText" HorizontalAlignment="Right" />
                             </Grid>
                         </StackPanel>

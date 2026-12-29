@@ -12,6 +12,6 @@
     <ApplicationIcon>AppIcon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="AppPayload.zip" LogicalName="AppPayload" Condition="Exists('AppPayload.zip')" />
+    <EmbeddedResource Include="AppPayload.zip" LogicalName="AppPayload" />
   </ItemGroup>
 </Project>
